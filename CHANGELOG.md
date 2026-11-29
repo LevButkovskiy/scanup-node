@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/LevButkovskiy/scanup-node/compare/v1.9.2...v1.10.0) (2026-11-29)
+
+
+### Features
+
+* **monitors:** warn before ssl certificate expires ([#15](https://github.com/LevButkovskiy/scanup-node/issues/15)) ([d03ebb0](https://github.com/LevButkovskiy/scanup-node/commit/d03ebb0abe4580dbe52950e886f82da93635b703))
+
 ## [1.9.2](https://github.com/LevButkovskiy/scanup-node/compare/v1.9.1...v1.9.2) (2026-11-27)
 
 
