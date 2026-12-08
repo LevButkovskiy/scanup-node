@@ -60,6 +60,24 @@ describe("parseIcmpPingPayload", () => {
     );
   });
 
+  it("caps the timeout at 60 seconds and the packet count at 3", () => {
+    assert.deepEqual(
+      parseIcmpPingPayload({
+        host: "a.com",
+        timeoutMs: 3_600_000,
+        packets: 1_000_000,
+      }),
+      { host: "a.com", timeoutMs: 60_000, packets: 3 },
+    );
+  });
+
+  it("keeps the upper bounds and smaller values", () => {
+    assert.deepEqual(
+      parseIcmpPingPayload({ host: "a.com", timeoutMs: 60_000, packets: 1 }),
+      { host: "a.com", timeoutMs: 60_000, packets: 1 },
+    );
+  });
+
   it("rejects an empty host", () => {
     assert.throws(() => parseIcmpPingPayload({ host: "" }), /host is missing/);
     assert.throws(() => parseIcmpPingPayload({}), /host is missing/);

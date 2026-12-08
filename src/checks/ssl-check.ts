@@ -9,6 +9,10 @@ import type {
 } from "../types/ssl-check.types";
 
 const DEFAULT_PORT = 443;
+const ALLOWED_PORTS: ReadonlySet<number> = new Set([
+  443, 465, 636, 853, 990, 992, 993, 994, 995, 2083, 2087, 2096, 5061, 5986,
+  6697, 8443, 8883, 9443,
+]);
 const TIMEOUT_MS = 10_000;
 const EXPIRING_SOON_DAYS = 30;
 
@@ -20,13 +24,10 @@ export function parseSslCheckPayload(
     throw new Error("ssl.v1 payload: host is missing");
   }
 
-  const port =
-    typeof payload.port === "number" &&
-    Number.isInteger(payload.port) &&
-    payload.port > 0 &&
-    payload.port <= 65535
-      ? payload.port
-      : DEFAULT_PORT;
+  const port = payload.port ?? DEFAULT_PORT;
+  if (typeof port !== "number" || !ALLOWED_PORTS.has(port)) {
+    throw new Error("ssl.v1 payload: port is not allowed");
+  }
 
   return { host, port };
 }

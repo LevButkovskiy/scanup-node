@@ -39,6 +39,24 @@ function locationFromEnv(): NodeLocation | null {
   return { ...(city ? { city } : {}), ...(countryCode ? { countryCode } : {}) };
 }
 
+const LOCAL_API_HOSTS: ReadonlySet<string> = new Set([
+  "localhost",
+  "127.0.0.1",
+  "[::1]",
+]);
+
+function assertSecureApiUrl(apiUrl: string): void {
+  if (!URL.canParse(apiUrl)) {
+    throw new Error("SCANUP_API_URL is not a valid URL");
+  }
+  const { protocol, hostname } = new URL(apiUrl);
+  if (protocol === "https:") return;
+  if (protocol === "http:" && LOCAL_API_HOSTS.has(hostname)) return;
+  throw new Error(
+    "SCANUP_API_URL must use https:// — http:// is allowed only for localhost, 127.0.0.1 and [::1], otherwise the node token is sent in clear text",
+  );
+}
+
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 30_000; // лимит backend: 30/мин
 const DEFAULT_JOB_WAIT_MS = 25_000;
 const DEFAULT_JOB_CONCURRENCY = 8;
@@ -50,6 +68,7 @@ export function loadConfig(): NodeConfig {
 
   if (!apiUrl) throw new Error("SCANUP_API_URL is not set");
   if (!nodeToken) throw new Error("SCANUP_NODE_TOKEN is not set");
+  assertSecureApiUrl(apiUrl);
 
   return {
     apiUrl: apiUrl.replace(/\/+$/, ""),

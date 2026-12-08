@@ -17,7 +17,9 @@ import type {
 } from "../types/icmp-ping.types";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const MAX_TIMEOUT_MS = 60_000;
 const DEFAULT_PACKETS = 3;
+const MAX_PACKETS = 3;
 
 function positiveIntegerOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isInteger(value) && value > 0
@@ -34,8 +36,14 @@ export function parseIcmpPingPayload(
   }
   return {
     host,
-    timeoutMs: positiveIntegerOr(payload.timeoutMs, DEFAULT_TIMEOUT_MS),
-    packets: positiveIntegerOr(payload.packets, DEFAULT_PACKETS),
+    timeoutMs: Math.min(
+      positiveIntegerOr(payload.timeoutMs, DEFAULT_TIMEOUT_MS),
+      MAX_TIMEOUT_MS,
+    ),
+    packets: Math.min(
+      positiveIntegerOr(payload.packets, DEFAULT_PACKETS),
+      MAX_PACKETS,
+    ),
   };
 }
 
