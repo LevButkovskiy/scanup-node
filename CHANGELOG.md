@@ -1,3 +1,10 @@
+## [1.10.1](https://github.com/LevButkovskiy/scanup-node/compare/v1.10.0...v1.10.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** close low-severity audit findings across api, web and node ([#16](https://github.com/LevButkovskiy/scanup-node/issues/16)) ([a1c8765](https://github.com/LevButkovskiy/scanup-node/commit/a1c87658cbe97da693a15dfb4034d9430a11d08b))
+
 # [1.10.0](https://github.com/LevButkovskiy/scanup-node/compare/v1.9.2...v1.10.0) (2026-11-29)
 
 
