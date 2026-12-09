@@ -83,6 +83,23 @@ test("http_ping v2 reports endless redirects as a site error", async () => {
   }
 });
 
+test("http_ping v2 does not follow a redirect to a non-http scheme", async () => {
+  const { server, port } = await listen((_req, res) =>
+    res.writeHead(302, { location: "data:text/plain,ok" }).end(),
+  );
+  try {
+    const result = await runHttpPingV2(
+      { url: `http://127.0.0.1:${port}/`, timeoutMs: 3000 },
+      local,
+    );
+    assert.equal(result.statusCode, null);
+    assert.equal(result.error?.kind, "blocked");
+    assert.equal(result.error?.message, "Redirect to a non-http scheme");
+  } finally {
+    server.close();
+  }
+});
+
 test("http_ping v2 reports a private target as a blocked site", async () => {
   const result = await runHttpPingV2(
     { url: "http://127.0.0.1:59999/", timeoutMs: 3000 },

@@ -31,6 +31,8 @@ import type {
 } from "../types/http-ping.types";
 
 const MAX_REDIRECTS = 5;
+const MAX_TIMEOUT_MS = 60_000;
+const HTTP_PROTOCOLS: ReadonlySet<string> = new Set(["http:", "https:"]);
 const DNS_RETRY_DELAY_MS = 200;
 const TEMPORARY_DNS_FAILURE_CODE = "EAI_AGAIN";
 
@@ -133,12 +135,15 @@ export function parseHttpPingPayload(
   if (typeof url !== "string" || url.length === 0) {
     throw new Error("http_ping payload: url is missing");
   }
+  if (!URL.canParse(url) || !HTTP_PROTOCOLS.has(new URL(url).protocol)) {
+    throw new Error("http_ping payload: url must be http or https");
+  }
 
   const timeoutMs =
     typeof payload.timeoutMs === "number" &&
     Number.isFinite(payload.timeoutMs) &&
     payload.timeoutMs > 0
-      ? payload.timeoutMs
+      ? Math.min(payload.timeoutMs, MAX_TIMEOUT_MS)
       : 10_000;
 
   const method =
@@ -196,6 +201,9 @@ async function executeHttpPing(
     redirectCount++;
 
     const nextUrl = new URL(location, currentUrl);
+    if (!HTTP_PROTOCOLS.has(nextUrl.protocol)) {
+      throw codedError("Redirect to a non-http scheme", BLOCKED_CODE);
+    }
     const crossHost =
       nextUrl.hostname !== currentUrl.hostname ||
       nextUrl.port !== currentUrl.port;
