@@ -1,3 +1,10 @@
+## [1.10.2](https://github.com/LevButkovskiy/scanup-node/compare/v1.10.1...v1.10.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** protect tokens and bound network checks ([#17](https://github.com/LevButkovskiy/scanup-node/issues/17)) ([baeda63](https://github.com/LevButkovskiy/scanup-node/commit/baeda63a63a768c018483245c061a70c164c1085))
+
 ## [1.10.1](https://github.com/LevButkovskiy/scanup-node/compare/v1.10.0...v1.10.1) (2026-12-09)
 
 
