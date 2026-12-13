@@ -101,7 +101,6 @@ function fetchCertificate(
       {
         host: ip,
         port,
-        timeout: TIMEOUT_MS,
         rejectUnauthorized: false,
         ...(isIP(host) ? {} : { servername: host }),
       },
@@ -152,10 +151,11 @@ function fetchCertificate(
       },
     );
 
-    socket.on("timeout", () => {
-      socket.destroy();
-      reject(new Error("SSL connection timed out"));
-    });
+    const deadline = setTimeout(() => {
+      socket.destroy(new Error("SSL connection timed out"));
+    }, TIMEOUT_MS);
+    deadline.unref();
+    socket.once("close", () => clearTimeout(deadline));
 
     socket.on("error", (err) => {
       socket.destroy();

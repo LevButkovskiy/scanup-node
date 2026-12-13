@@ -1,4 +1,6 @@
 import Dns2 from "dns2";
+import { isIP } from "node:net";
+import { readDnsOverTcp } from "../lib/read-dns-over-tcp";
 import { isPrivateIp } from "../lib/is-private-ip";
 import {
   DNS_RECORD_TYPES,
@@ -9,6 +11,7 @@ import {
 } from "../types/dns-lookup.types";
 
 const DEFAULT_SERVER = "8.8.8.8";
+const DNS_PORT = 53;
 const TIMEOUT_MS = 10_000;
 
 export function parseDnsLookupPayload(
@@ -37,19 +40,33 @@ export function parseDnsLookupPayload(
 export async function runDnsLookup(
   payload: DnsLookupPayloadV1,
 ): Promise<DnsLookupResult> {
-  if (isPrivateIp(payload.server)) {
+  const addressFamily = isIP(payload.server);
+  if (!addressFamily || isPrivateIp(payload.server)) {
     throw new Error("DNS server cannot be a private or reserved IP address");
   }
 
-  const dns = new Dns2({
-    nameServers: [payload.server],
+  const resolve = Dns2.UDPClient({
+    dns: payload.server,
+    port: DNS_PORT,
+    socketType: addressFamily === 6 ? "udp6" : "udp4",
     timeout: TIMEOUT_MS,
+    retryOverTCP: false,
   });
   const start = Date.now();
+  const deadline = AbortSignal.timeout(TIMEOUT_MS);
 
   const settled = await Promise.allSettled(
     payload.types.map(async (type) => {
-      const { answers } = await dns.resolve(payload.domain, type);
+      const response = await resolve(payload.domain, type);
+      const { answers } = response.header.tc
+        ? await readDnsOverTcp({
+            host: payload.server,
+            port: DNS_PORT,
+            domain: payload.domain,
+            type,
+            signal: deadline,
+          })
+        : response;
       return (answers ?? []).map((a) => mapAnswer(a, type));
     }),
   );
