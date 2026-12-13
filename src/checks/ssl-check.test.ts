@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseSslCheckPayload } from "./ssl-check";
+import { EventEmitter, once } from "node:events";
+import tls from "node:tls";
+import { parseSslCheckPayload, runSslCheck } from "./ssl-check";
 
 const IMPLICIT_TLS_PORTS = [
   443, 465, 636, 853, 990, 992, 993, 994, 995, 2083, 2087, 2096, 5061, 5986,
@@ -50,4 +52,25 @@ describe("parseSslCheckPayload", () => {
     assert.throws(() => parseSslCheckPayload({ host: "" }), /host is missing/);
     assert.throws(() => parseSslCheckPayload({}), /host is missing/);
   });
+});
+
+it("closes a TLS connection when the handshake reaches the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const socket = Object.assign(new EventEmitter(), {
+    destroy(error?: Error) {
+      if (error) socket.emit("error", error);
+    },
+  });
+  const events = new EventEmitter();
+  const connected = once(events, "connected");
+  t.mock.method(tls, "connect", () => {
+    events.emit("connected");
+    return socket;
+  });
+
+  const result = runSslCheck({ host: "1.1.1.1", port: 443 });
+  await connected;
+  t.mock.timers.tick(10_000);
+
+  assert.equal((await result).error, "SSL connection timed out");
 });
